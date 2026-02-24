@@ -12,14 +12,16 @@ function asString(v: unknown): string {
   return typeof v === "string" ? v.trim() : "";
 }
 
-// Simple email validation
+// Strict email validation - RFC-compliant, disallows angle brackets and control chars
 function isValidEmail(email: string): boolean {
-  return /^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(email);
+  // Only allow alphanumeric, dots, underscores, percent, plus, hyphens in local/domain parts
+  return /^[a-zA-Z0-9._%+-]+@[a-zA-Z0-9.-]+\.[a-zA-Z]{2,}$/.test(email);
 }
 
-// Remove unsafe characters
+// Remove unsafe characters including CR/LF and all ASCII control characters
 function sanitize(input: string): string {
-  return input.replace(/[<>\"']/g, "");
+  // Remove control characters (U+0000-U+001F, U+007F) and dangerous chars like <>"
+  return input.replace(/[\x00-\x1F\x7F<>\"']/g, "");
 }
 
 export const runtime = "nodejs";
@@ -33,7 +35,7 @@ export async function POST(req: Request) {
   }
 
   const name = sanitize(asString(body.name));
-  const email = asString(body.email);
+  const email = sanitize(asString(body.email)); // Sanitize email to prevent header injection
   const message = sanitize(asString(body.message));
 
   // Validation
